@@ -597,7 +597,11 @@ async function send(){
  const text=$("in").value.trim();if(busy||(!text&&!pend.length))return;
  if(text&&!pend.length&&(pmode||isPhoto(text))){const c=cur();c.msgs.push({role:"user",text});if(c.title==="New chat")c.title=text.slice(0,42);$("in").value="";$("in").style.height="auto";photoRun(c,text);return}
  const lk=libKey(text);if(lk&&[1,3].includes(intent({role:"user",text:text},cur()))&&!sample){$("in").value="";starter(lk,text);return}
- if(!sample){if(!cloudOn()){$("boot").style.display="block";note(bstate==="fail"?"The AI couldn’t load on this device – press “Try again”, or set up an online AI in Settings. The instant games still work.":bstate==="nokey"?"Add your API key in Settings to use the online AI, or load the AI brain instead.":"The AI brain is still loading – wait for the green dot, or press Load AI brain.");return}}
+ if(!sample&&!cloudOn()){$("boot").style.display="block";
+  if(bstate==="nokey"){note("Add your API key in Settings to use the online AI – or press Load AI brain to run it on this device.");return}
+  if(loading){note("The AI brain is still downloading. When the dot turns green, press Enter again to send. Instant games work meanwhile.");return}
+  note(bstate==="fail"?"Trying the AI brain again…":"Starting the AI brain – one-time download, then it works offline…");
+  loadBrain();return}
  const c=cur(),files=pend.filter(x=>x.text!=null).map(x=>({name:x.name,text:x.text})),blobs=pend.filter(x=>x.blob),imgs=blobs.map(x=>x.thumb).filter(Boolean),agent=ag;
  c.msgs.push({role:"user",text,files,imgs});if(c.title==="New chat")c.title=(text||(files[0]&&files[0].name)||"Attachment").slice(0,42);
  c.t=Date.now();pend=[];$("in").value="";$("in").style.height="auto";await runChat(c,agent,blobs)}
