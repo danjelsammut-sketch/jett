@@ -53,6 +53,10 @@ Opening `index.html` straight from your computer (double-clicking it) shows the 
 
 The same `index.html` works in both places and switches by itself.
 
+## If the AI brain won't load
+
+Some computers and browsers can't run the on-device brain — no WebGPU, no graphics card, hardware acceleration turned off, or a school-managed browser. Jett now says so plainly instead of saying it is still loading, and offers a **Use an online AI instead** button that opens the setting for you. The instant games and apps still work either way.
+
 ## Running on an AI service instead of this device
 
 By default Jett downloads a small AI model and runs it on your own computer, which works offline but takes a big download and a fairly new machine. If you would rather it behave like an online assistant, open **Settings → AI brain – online (no download)**, choose a service and paste its API key. Chat then runs on that company's computers: nothing large is downloaded, replies are much faster and smarter, and it works on any computer — but it needs internet, and you need a key.

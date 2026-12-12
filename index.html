@@ -146,7 +146,7 @@ dialog input[type=color]{padding:2px;height:36px;width:64px}
 <select data-k="model" title="AI brain"><option value="Qwen2.5-0.5B-Instruct-q4f32_1-MLC">Light · 0.5B</option><option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Balanced · 1.5B</option><option value="Qwen2.5-3B-Instruct-q4f16_1-MLC">Advanced · 3B</option><option value="Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC">Coder · 1.5B</option><option value="Qwen2.5-Coder-3B-Instruct-q4f16_1-MLC">Coder · 3B (best for games)</option><option value="Qwen2.5-Coder-7B-Instruct-q4f16_1-MLC">Coder · 7B (strong PC only)</option></select>
 <button id="ag" title="Autonomous agent mode">🤖 Agent</button><button id="pb">◧ Workspace</button><button id="exp">Export</button><button id="more" title="More options" aria-label="More options" aria-expanded="false" aria-controls="hm">⋯</button></header><div id="hm" hidden><div class="hmi"><span>Role</span><i data-slot="mode"></i></div><div class="hmi"><span>AI brain</span><i data-slot="model"></i></div><div class="hmi"><span>Agent</span><i data-slot="ag"></i></div><div class="hmi"><span>Workspace</span><i data-slot="pb"></i></div><div class="hmi"><span>Export</span><i data-slot="exp"></i></div></div>
 <div id="log"><div class="w" id="msgs"></div></div>
-<div id="comp"><div class="w"><div id="boot"><b>AI brain</b><p class="mu">It downloads once to this device (a few hundred MB to 2 GB), then starts fast and works offline. Needs Chrome or Edge with WebGPU.</p><button class="p" id="ld">Load AI brain</button> <span id="bs" class="mu"></span><progress id="pg" max="1" value="0" hidden></progress></div><div id="box"><div id="note"></div><div class="att" id="pend"></div>
+<div id="comp"><div class="w"><div id="boot"><b>AI brain</b><p class="mu" id="bdsc">It downloads once to this device (a few hundred MB to 2 GB), then starts fast and works offline. Needs Chrome or Edge with WebGPU.</p><button class="p" id="ld">Load AI brain</button> <span id="bs" class="mu"></span><button id="bgo" style="display:none">Use an online AI instead</button><progress id="pg" max="1" value="0" hidden></progress></div><div id="box"><div id="note"></div><div class="att" id="pend"></div>
 <form id="f"><div id="row"><button type="button" id="clip" title="Attach files">📎</button><button type="button" id="pm" title="Photo mode – describe a picture and Jett creates it">🖼</button><textarea id="in" rows="1" placeholder="Ask, build, or describe a photo…"></textarea><button class="p" id="go" type="submit">Send</button></div></form></div></div></div></div>
 <aside id="pan"><div id="ph"><select id="pf"></select><button id="ud" title="Go back to the previous version" hidden>↶ Undo</button><button id="tg">Code</button><button id="rn" title="Reload preview">↻</button><button id="op">Open</button><button id="dl">Save</button><button id="x">✕</button></div>
 <iframe id="fr" sandbox="allow-scripts allow-pointer-lock allow-modals" title="Preview"></iframe><textarea id="cd" spellcheck="false"></textarea>
@@ -500,7 +500,7 @@ async function cldSample(h,o){const cfg=cldCfg();if(!cfg)throw new Error("Choose
  return{text:reply,finish:fin==="length"?"length":"stop"}}
 function cloudOn(){const c=cldCfg();if(!c)return false;sample=cldSample;$("boot").style.display="none";dot(true);$("dot").title="Brain: "+c[2];const ms=document.querySelector("[data-k=model]");if(ms)ms.style.display="none";return true}
 function cloudOff(){if(sample===cldSample){sample=null;dot(false);if(!engine)$("boot").style.display="";const ms=document.querySelector("[data-k=model]");if(ms)ms.style.display=""}}
-function cloudSync(){if(!cloudOn())cloudOff()}
+function cloudSync(){if(!cloudOn()){const p=P();if(p&&p.cprov&&!p.ckey&&!engine)bUI("nokey","Replies would come from "+(CLD[p.cprov]?CLD[p.cprov][2]:"your service")+", but it needs an API key first. Nothing to download – just paste the key in Settings.");else if(bstate==="nokey")bUI("");cloudOff()}}
 function toPng(b,g){return new Promise((ok,no)=>{let done=0;const u=URL.createObjectURL(b),im=new Image(),end=(v,e)=>{if(done)return;done=1;URL.revokeObjectURL(u);v?ok(v):no(e)};setTimeout(()=>end(null,"timeout"),5000);im.onload=()=>{try{const W=Math.round((g.w||1024)*1.5),H=Math.round((g.h||1024)*1.5),cv=document.createElement("canvas");cv.width=W;cv.height=H;cv.getContext("2d").drawImage(im,0,0,W,H);cv.toBlob(p=>end(p,"blob"),"image/png")}catch(e){end(null,e)}};im.onerror=()=>end(null,"load");im.src=u})}
 async function saveAs(n,b){if(DL){try{await DL.save({filename:n,data:b})}catch(e){if(e&&e.code!=="declined")note(e&&e.code==="rejected_extension"?"That file type can’t be saved here.":e&&e.code==="rate_limited"?"A save box is already open, or you saved a lot just now – wait a moment and try again.":"Saving isn’t available here right now ("+((e&&e.code)||"error")+").")}return}const u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function dlf(n,d){if(DL){saveAs(n,new Blob([d],{type:"text/plain"}));return}const u=URL.createObjectURL(new Blob([d],{type:"text/plain"})),a=document.createElement("a");a.href=u;a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
@@ -597,7 +597,7 @@ async function send(){
  const text=$("in").value.trim();if(busy||(!text&&!pend.length))return;
  if(text&&!pend.length&&(pmode||isPhoto(text))){const c=cur();c.msgs.push({role:"user",text});if(c.title==="New chat")c.title=text.slice(0,42);$("in").value="";$("in").style.height="auto";photoRun(c,text);return}
  const lk=libKey(text);if(lk&&[1,3].includes(intent({role:"user",text:text},cur()))&&!sample){$("in").value="";starter(lk,text);return}
- if(!sample){if(!cloudOn()){$("boot").style.display="block";note("The AI brain is still loading – wait for the green dot, or press Load AI brain.");return}}
+ if(!sample){if(!cloudOn()){$("boot").style.display="block";note(bstate==="fail"?"The AI couldn’t load on this device – press “Try again”, or set up an online AI in Settings. The instant games still work.":bstate==="nokey"?"Add your API key in Settings to use the online AI, or load the AI brain instead.":"The AI brain is still loading – wait for the green dot, or press Load AI brain.");return}}
  const c=cur(),files=pend.filter(x=>x.text!=null).map(x=>({name:x.name,text:x.text})),blobs=pend.filter(x=>x.blob),imgs=blobs.map(x=>x.thumb).filter(Boolean),agent=ag;
  c.msgs.push({role:"user",text,files,imgs});if(c.title==="New chat")c.title=(text||(files[0]&&files[0].name)||"Attachment").slice(0,42);
  c.t=Date.now();pend=[];$("in").value="";$("in").style.height="auto";await runChat(c,agent,blobs)}
@@ -651,7 +651,13 @@ if(EMB){$("saveinfo").textContent="Chat, build games and apps, and create pictur
 const RUNTIMES=["https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm","https://esm.run/@mlc-ai/web-llm@0.2.89","https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/lib/index.js","https://unpkg.com/@mlc-ai/web-llm@0.2.89/lib/index.js"];let engine=null,loadedM="",loading=false,tried=0,curM="";
 function dot(on){$("dot").style.color=on?"#16a34a":"#9ca3af"}
 function setBs(t,e){const w=$("aw");if(w)w.textContent=e?"":(t?"AI brain: "+t:"");$("bs").textContent=t;$("bs").classList.toggle("err",!!e)}
-function sync(){$("ld").disabled=loading||busy;$("ld").textContent=loading?"Loading…":engine?"Load selected brain":"Load AI brain"}
+const BDFLT="It downloads once to this device (a few hundred MB to 2 GB), then starts fast and works offline. Needs Chrome or Edge with WebGPU.";
+let bstate="";
+function bUI(st,msg){bstate=st||"";const d=$("bdsc"),go=$("bgo");if(!d||!go)return;
+ if(st==="fail"){d.textContent=msg||"The AI brain couldn’t load.";go.style.display="";go.textContent="Use an online AI instead"}
+ else if(st==="nokey"){d.textContent=msg||"The online AI needs an API key.";go.style.display="";go.textContent="Add the key in Settings"}
+ else{d.textContent=BDFLT;go.style.display="none"}}
+function sync(){$("ld").disabled=loading||busy;$("ld").textContent=loading?"Loading…":bstate==="fail"?"Try again":engine?"Load selected brain":"Load AI brain"}
 async function getLib(){let le;for(const u of RUNTIMES){try{return await import(u)}catch(e){le=e}}throw new Error("Couldn’t reach the AI download server. Check your internet, VPN or ad-blocker, then press Load AI brain again. ("+((le&&le.message)||le)+")")}
 function why(e){const m=String((e&&e.message)||e);
  const fr=(()=>{try{return window.top!==window.self}catch(x){return true}})();if(fr&&/fetch|network|load failed/i.test(m))return"You’re viewing Jett inside a preview window (like Claude’s), which blocks the AI download. Upload Jett to your GitHub Pages site and open that link in its own browser tab, then press Load AI brain. The instant games work here.";
@@ -670,9 +676,10 @@ async function loadBrain(){if(loading||busy||CS)return;loading=true;tried=1;curM
   const mk=mm=>lib.CreateMLCEngine(mm,{initProgressCallback:i=>{$("pg").value=Math.min(1,Math.max(0,+i.progress||0));setBs(i.text||"Downloading…")}});
   try{engine=await mk(m)}catch(e1){if(m===SMALL)throw e1;setBs("That brain didn’t fit on this device – trying Light 0.5B…");$("pg").value=0;engine=await mk(SMALL);m=SMALL;P().model=SMALL;apply()}
   loadedM=curM=P().model;try{localStorage.setItem("nova-lastmodel",loadedM)}catch(e){}sample=llm;setBs("ready ✓");$("boot").style.display="none";dot(true);note("AI brain ready ("+m.split("-MLC")[0]+")")}
- catch(e){sample=engine?llm:null;setBs("Could not load: "+why(e)+env,1);dot(!!engine)}
+ catch(e){sample=engine?llm:null;setBs("",1);dot(!!engine);$("pg").hidden=true;bUI("fail","The AI brain couldn’t load. "+why(e));const lb=$("ld");if(lb)lb.textContent="Try again"}
  finally{loading=false;sync()}}
-$("ld").onclick=loadBrain;
+$("ld").onclick=loadBrain
+$("bgo").onclick=()=>{try{$("dlg").showModal()}catch(e){}const s=document.querySelector('[data-k="cprov"]');if(s)setTimeout(()=>{try{s.scrollIntoView({block:"center"});s.focus()}catch(e){}},80)};
 document.querySelector("[data-k=model]").addEventListener("change",()=>{if(engine&&P().model!==loadedM){$("boot").style.display="block";setBs("");sync()}});
 
 const G={snake:`<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><body style="margin:0;background:#111;color:#fff;font:16px sans-serif;text-align:center;touch-action:none"><div id=s>Score 0</div><canvas id=c width=400 height=400 style="max-width:96vw"></canvas><div>Arrow keys or swipe · Space restarts</div><script>
